@@ -11,7 +11,9 @@
 
 ## 从哪里开始
 
-**v1.2交付入口**：[B站演示视频](https://www.bilibili.com/video/BV1tz4x6dE2B/)（已审核） · [完整便携作品包](https://pan.baidu.com/s/1M-NOrK8dOw1NdJg10f5bBw?pwd=3ag2)（百度网盘永久有效，提取码 **3ag2**） · [PDF与MP4版本附件](https://github.com/K17-zhou/signal-lab/releases/tag/v1.2)。
+**省赛送审入口**　[完整作品百度网盘](https://pan.baidu.com/s/1FaC9cH6XPjgyu-F__xaeUg?pwd=dwnv)（提取码 **dwnv**） · [B 站演示视频](https://www.bilibili.com/video/BV1tz4x6dE2B/) · [v1.2 Release 与修订 PDF](https://github.com/K17-zhou/signal-lab/releases/tag/v1.2)
+
+网盘包含完整 ZIP、SHA-256 校验文件、10 页技术文档修订稿和送审说明。2 页作品介绍修订稿单独上传至省赛表单。[提交清单](deliverables/提交清单.md)
 
 完整包为2,883,527,167字节，源码固定为 `35cd771220b0464980b986688837a91e923cd562`，应用/启动器基线 `0b9e622`；下载后可先核对[外部SHA-256](deliverables/信号实验工坊-完整作品-v1.2.zip.sha256)。同机从最终ZIP校验/解压开始134.403秒完成功能核验，不含下载；[计时与限制](evaluation/portable-reproduction.md)、[发布核验记录](deliverables/发布核验记录-v1.2.md)分别保留实际证据。后续仓库提交补充发布记录，完整包不重写。
 
