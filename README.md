@@ -11,6 +11,8 @@
 
 ## 从哪里开始
 
+**国赛评审试用**　[完整包启动、引导学习与开发证据](deliverables/国赛/评审试用指南.md)
+
 **省赛送审入口**　[完整作品百度网盘](https://pan.baidu.com/s/1FaC9cH6XPjgyu-F__xaeUg?pwd=dwnv)（提取码 **dwnv**） · [B 站演示视频](https://www.bilibili.com/video/BV1tz4x6dE2B/) · [v1.2 Release 与修订 PDF](https://github.com/K17-zhou/signal-lab/releases/tag/v1.2)
 
 网盘包含完整 ZIP、SHA-256 校验文件、10 页技术文档修订稿和送审说明。2 页作品介绍修订稿单独上传至省赛表单。[提交清单](deliverables/提交清单.md)
