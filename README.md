@@ -11,7 +11,9 @@
 
 ## 从哪里开始
 
-**国赛评审试用**　[完整包启动、引导学习与开发证据](deliverables/国赛/评审试用指南.md)
+**国赛 v1.3**　[试用指南与两条错因对照](deliverables/国赛/v1.3/评审试用指南.md)
+
+**v1.2 复现记录**　[历史评审试用指南](deliverables/国赛/评审试用指南.md)
 
 **省赛送审入口**　[完整作品百度网盘](https://pan.baidu.com/s/1FaC9cH6XPjgyu-F__xaeUg?pwd=dwnv)（提取码 **dwnv**） · [B 站演示视频](https://www.bilibili.com/video/BV1tz4x6dE2B/) · [v1.2 Release 与修订 PDF](https://github.com/K17-zhou/signal-lab/releases/tag/v1.2)
 

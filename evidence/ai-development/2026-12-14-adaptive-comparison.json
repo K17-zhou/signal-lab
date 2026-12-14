@@ -1,0 +1,85 @@
+{
+  "mode": "real local Qwen with Vulkan; synthetic learning sessions",
+  "status": "passed",
+  "cases": [
+    {
+      "prediction_hz": 70,
+      "response_seconds": 7.142,
+      "control_peak_hz": 70,
+      "control_params": {
+        "frequency_hz": 70,
+        "sample_rate_hz": 141,
+        "amplitude": 1.0,
+        "phase_rad": 0.0
+      },
+      "transfer_outcome": "correct",
+      "reply": {
+        "explanation": "你的原预测是 70 Hz。本次采样率为 110 Hz，信号频率为 70 Hz，振幅为 1，初相位为 0 rad。理论折叠频率为 40 Hz。观测主峰为 40 Hz。本次运行属于欠采样。原信号和折叠信号可能产生相同样本，因此这些样本无法唯一确定原信号。你的预测等于原信号频率，可能把原信号频率当成了观测主峰。系统根据你的原预测推荐以下对照。对照目的：保持信号频率、振幅和初相位不变，仅提高采样率，使其严格大于两倍频率（140 Hz）。周期模型计算验证主峰为 70 Hz，重建误差 RMSE 为 1.5e-14；请运行对照并核对。",
+        "evidence": [
+          {
+            "run_id": "c94d2b25-8447-4ade-9d6d-615f7984a2c8",
+            "metric_key": "alias_frequency_hz"
+          },
+          {
+            "run_id": "c94d2b25-8447-4ade-9d6d-615f7984a2c8",
+            "metric_key": "peak_frequency_hz"
+          },
+          {
+            "run_id": "c94d2b25-8447-4ade-9d6d-615f7984a2c8",
+            "metric_key": "sampling_state"
+          }
+        ],
+        "next_experiment": {
+          "experiment_type": "sampling_aliasing",
+          "params": {
+            "frequency_hz": 70,
+            "sample_rate_hz": 141,
+            "amplitude": 1.0,
+            "phase_rad": 0.0
+          }
+        },
+        "misconception_code": "source_frequency_as_peak"
+      }
+    },
+    {
+      "prediction_hz": 55,
+      "response_seconds": 5.909,
+      "control_peak_hz": 35,
+      "control_params": {
+        "frequency_hz": 75,
+        "sample_rate_hz": 110,
+        "amplitude": 1.0,
+        "phase_rad": 0.0
+      },
+      "transfer_outcome": "correct",
+      "reply": {
+        "explanation": "你的原预测是 55 Hz。本次采样率为 110 Hz，信号频率为 70 Hz，振幅为 1，初相位为 0 rad。理论折叠频率为 40 Hz。观测主峰为 40 Hz。本次运行属于欠采样。原信号和折叠信号可能产生相同样本，因此这些样本无法唯一确定原信号。你的预测等于奈奎斯特频率，可能把采样频率的一半当成了观测主峰。系统根据你的原预测推荐以下对照。对照目的：固定采样率、振幅和初相位，只把信号频率改为 75 Hz。周期模型计算验证奈奎斯特频率保持 55 Hz，观测主峰由 40 Hz 变为 35 Hz。请运行对照并核对。",
+        "evidence": [
+          {
+            "run_id": "5f109181-af06-497e-b739-aec7d56ea521",
+            "metric_key": "alias_frequency_hz"
+          },
+          {
+            "run_id": "5f109181-af06-497e-b739-aec7d56ea521",
+            "metric_key": "peak_frequency_hz"
+          },
+          {
+            "run_id": "5f109181-af06-497e-b739-aec7d56ea521",
+            "metric_key": "sampling_state"
+          }
+        ],
+        "next_experiment": {
+          "experiment_type": "sampling_aliasing",
+          "params": {
+            "frequency_hz": 75,
+            "sample_rate_hz": 110,
+            "amplitude": 1.0,
+            "phase_rad": 0.0
+          }
+        },
+        "misconception_code": "nyquist_frequency_as_peak"
+      }
+    }
+  ],
+  "launcher_exit": 0
+}
