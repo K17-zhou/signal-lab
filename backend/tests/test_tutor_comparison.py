@@ -40,12 +40,12 @@ def comparison_lab(tmp_path, monkeypatch):
         yield client, model
 
 
-def bind_case(client, case_id="alias-frequency", *, observe=None):
+def bind_case(client, case_id="alias-frequency", *, prediction=22, observe=None):
     session = str(uuid4())
     cases = client.get("/api/learning/cases").json()
     case = next(item for item in cases if item["case_id"] == case_id)
     question = case["prediction"]
-    answer = ({"kind": "numeric", "value": 22, "unit": "Hz"}
+    answer = ({"kind": "numeric", "value": prediction, "unit": "Hz"}
               if question["kind"] == "numeric"
               else {"kind": "choice", "option_id": question["options"][0]["option_id"]})
 
@@ -80,6 +80,66 @@ def guide(client, request):
     response = client.post("/api/tutor/guide", json=request)
     assert response.status_code == 200, response.text
     return response.json()
+
+
+@pytest.mark.parametrize("prediction,code,frequency,rate,peak", [
+    (70, "source_frequency_as_peak", 70, 141, 70),
+    (55, "nyquist_frequency_as_peak", 75, 110, 35),
+])
+def test_alias_prediction_recommends_a_verified_comparison(
+    comparison_lab, prediction, code, frequency, rate, peak,
+):
+    client, model = comparison_lab
+    request, run, case = bind_case(client, prediction=prediction)
+    propose(model, {"frequency_hz": 70, "sample_rate_hz": 200})
+
+    reply = guide(client, request)
+
+    assert reply["misconception_code"] == code
+    assert reply["evidence"][0]["run_id"] == run["run_id"]
+    assert "可能" in reply["explanation"]
+    assert "200 Hz" not in reply["explanation"]
+    proposal = reply["next_experiment"]
+    assert proposal["params"] == {
+        "frequency_hz": frequency, "sample_rate_hz": rate, "amplitude": 1.0, "phase_rad": 0.0,
+    }
+    assert proposal["params"] != case["transfer"]["params"]
+    response = client.post("/api/experiments/run", json=proposal)
+    assert response.status_code == 200
+    assert response.json()["metrics"]["peak_frequency_hz"] == peak
+
+
+def test_correct_prediction_and_followup_keep_regular_guidance(comparison_lab):
+    client, model = comparison_lab
+    correct, _, _ = bind_case(client, prediction=40)
+    reply = guide(client, correct)
+    assert reply["misconception_code"] is None
+    assert reply["next_experiment"] is None
+
+    followup, _, _ = bind_case(
+        client, prediction=55, observe={"frequency_hz": 75, "sample_rate_hz": 110},
+    )
+    propose(model, {"frequency_hz": 75, "sample_rate_hz": 200})
+    reply = guide(client, followup)
+    assert reply["misconception_code"] is None
+    assert reply["next_experiment"]["params"]["sample_rate_hz"] == 200
+
+
+def test_nyquist_comparison_requires_a_different_observed_peak(comparison_lab, monkeypatch):
+    client, _ = comparison_lab
+    request, _, _ = bind_case(client, prediction=55)
+    real_build = sampling.build_sampling_run
+
+    def unchanged_peak(params):
+        run = real_build(params)
+        metrics = run.metrics.model_copy(update={"peak_frequency_hz": 40.0})
+        return run.model_copy(update={"metrics": metrics})
+
+    monkeypatch.setattr(sampling, "build_sampling_run", unchanged_peak)
+
+    reply = guide(client, request)
+    assert reply["misconception_code"] is None
+    assert reply["next_experiment"] is None
 
 
 @pytest.mark.parametrize("rate", [140, 130, 100])
@@ -264,7 +324,7 @@ def test_comparison_context_does_not_disclose_transfer_parameters_or_answers(com
 
 def test_b_keeps_even_scientifically_wrong_raw_model_text_unchanged(comparison_lab):
     client, model = comparison_lab
-    request, _, _ = bind_case(client)
+    request, _, _ = bind_case(client, prediction=55)
     model.raw = "70 Hz 低于 55 Hz；把采样率改为 140 Hz 就能保证恢复。"
 
     reply = guide(client, {**request, "mode": "B"})

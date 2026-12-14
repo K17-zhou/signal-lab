@@ -92,7 +92,7 @@ def _comparison_guide(run: ExperimentRun, case: LearningCase) -> str:
 def _validated_comparison_goal(
     run: ExperimentRun, case: LearningCase, proposal: ExperimentRequest | None,
 ) -> str | None:
-    """Keep only the model's own isolated, numerically verified teaching control."""
+    """Validate the teaching purpose of a recovery or boundary phase control."""
     if proposal is None or proposal.params in (run.params, case.transfer.params):
         return None
     current, proposed = run.params, proposal.params
@@ -133,6 +133,57 @@ def _validated_comparison_goal(
             "即使出现主峰，也无法保证唯一恢复原信号。"
         )
     return None
+
+
+def _prediction_comparison(
+    run: ExperimentRun, case: LearningCase, prediction: AssessmentAnswer | None, reply: TutorReply,
+) -> TutorReply | None:
+    params = run.params
+    original_peak = run.metrics.peak_frequency_hz
+    if (case.case_id != "alias-frequency" or prediction is None or prediction.kind != "numeric"
+            or run.metrics.sampling_state != "undersampled" or original_peak is None
+            or math.isclose(prediction.value, original_peak, rel_tol=0, abs_tol=1e-9)):
+        return None
+
+    nyquist_frequency = params.sample_rate_hz / 2
+    if prediction.value == params.frequency_hz:
+        code = "source_frequency_as_peak"
+        diagnosis = "你的预测等于原信号频率，可能把原信号频率当成了观测主峰。"
+        proposal = ExperimentRequest(
+            experiment_type="sampling_aliasing",
+            params=params.model_copy(update={"sample_rate_hz": 2 * params.frequency_hz + 1}),
+        )
+        goal = _validated_comparison_goal(run, case, proposal)
+        if goal is None:
+            return None
+    elif prediction.value == nyquist_frequency:
+        code = "nyquist_frequency_as_peak"
+        diagnosis = "你的预测等于奈奎斯特频率，可能把采样频率的一半当成了观测主峰。"
+        # Use a distinct source frequency so the control does not reveal the transfer answer.
+        proposal = ExperimentRequest(
+            experiment_type="sampling_aliasing",
+            params=params.model_copy(update={"frequency_hz": 75}),
+        )
+        if proposal.params in (params, case.transfer.params):
+            return None
+        metrics = sampling.build_sampling_run(proposal.params).metrics
+        peak = metrics.peak_frequency_hz
+        if (metrics.sampling_state != "undersampled" or peak is None
+                or math.isclose(peak, original_peak, rel_tol=0, abs_tol=1e-9)):
+            return None
+        goal = (
+            f"对照目的：固定采样率、振幅和初相位，只把信号频率改为 {proposal.params.frequency_hz} Hz。"
+            f"周期模型计算验证奈奎斯特频率保持 {nyquist_frequency:g} Hz，"
+            f"观测主峰由 {original_peak:g} Hz 变为 {peak:g} Hz。请运行对照并核对。"
+        )
+    else:
+        return None
+
+    return reply.model_copy(update={
+        "explanation": reply.explanation + diagnosis + "系统根据你的原预测推荐以下对照。" + goal,
+        "next_experiment": proposal,
+        "misconception_code": code,
+    })
 
 
 def explain_run(
@@ -205,7 +256,9 @@ async def guide(
         "mode": request.mode,
     }
     if condition is None:
-        return await _generate_reply(context, run, case, prediction, client)
+        return await _generate_reply(
+            context, run, case, prediction, client, adapt_to_prediction=binding.stage == "run",
+        )
 
     if binding.stage != "run":
         raise TutorError("tutor_initial_run_required", 409)
@@ -243,7 +296,7 @@ async def guide(
 
 async def _generate_reply(
     context: dict, run: ExperimentRun, case: LearningCase,
-    prediction: AssessmentAnswer | None, client: TutorClient | None,
+    prediction: AssessmentAnswer | None, client: TutorClient | None, *, adapt_to_prediction: bool = False,
 ) -> TutorReply:
     if client is None:
         raise TutorError("tutor_unavailable", 502)
@@ -265,6 +318,10 @@ async def _generate_reply(
         raise TutorError("invalid_tutor_reply", 502) from error
     if not validate_evidence(reply, run):
         raise TutorError("invalid_tutor_reply", 502)
+    if adapt_to_prediction:
+        adapted = _prediction_comparison(run, case, prediction, reply)
+        if adapted is not None:
+            return adapted
     goal = _validated_comparison_goal(run, case, reply.next_experiment)
     if goal is None:
         return reply.model_copy(update={"next_experiment": None})

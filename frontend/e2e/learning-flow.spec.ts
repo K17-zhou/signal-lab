@@ -40,6 +40,32 @@ test('switches parameter presets with real saved sampling results', async ({ pag
   await expect(page.getByRole('spinbutton', { name: '采样率' })).toHaveValue('400');
 });
 
+for (const scenario of [
+  { prediction: '70', frequency: 70, rate: 141, peak: 70 },
+  { prediction: '55', frequency: 75, rate: 110, peak: 35 },
+]) {
+  test(`ordinary aliasing lesson saves the comparison for prediction ${scenario.prediction} Hz`, async ({ page }) => {
+    await page.goto('/#learn');
+    await page.getByRole('combobox', { name: '学习案例' }).selectOption('alias-frequency');
+    await page.getByRole('spinbutton', { name: '预测答案（Hz）' }).fill(scenario.prediction);
+    await page.getByRole('button', { name: '保存预测', exact: true }).click();
+    await page.getByRole('button', { name: '运行本题实验', exact: true }).click();
+    await expect(page.getByRole('img', { name: '单边频谱：主峰40Hz' })).toBeVisible();
+
+    await page.getByRole('button', { name: '获取 AI 指导' }).click();
+    await expect(page.getByText('系统根据你的原预测推荐以下对照。', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: '确认运行对照实验' }).click();
+    await expect(page.getByRole('img', { name: `单边频谱：主峰${scenario.peak}Hz` })).toBeVisible();
+    await submitTransfer(page, '30');
+
+    const report = await (await sessionExport(page, 'JSON')).json();
+    expect(report.events.map((event: { stage: string }) => event.stage)).toEqual(['predict', 'run', 'observe', 'transfer']);
+    expect(report.runs[report.events[2].run_id]).toMatchObject({
+      params: { frequency_hz: scenario.frequency, sample_rate_hz: scenario.rate, amplitude: 1, phase_rad: 0 },
+    });
+  });
+}
+
 test('B text guidance restores after reload and exports the exact study assignment', async ({ page }, testInfo) => {
   await page.goto(studyLink(1));
   await expect(page.getByRole('combobox', { name: '学习案例' }).locator('option')).toHaveCount(3);
